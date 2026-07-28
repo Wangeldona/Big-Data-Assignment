@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bus Service Accessibility — Analysis Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --bg:#10151C;
+    --panel:#1A222C;
+    --panel-2:#212B37;
+    --border:#2B3644;
+    --text:#ECEFF3;
+    --text-dim:#8E99A8;
+    --text-faint:#5C6675;
+    --under:#E2574C;
+    --adequate:#E8A93A;
+    --well:#34B27B;
+    --accent:#4C8DFF;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  header{
+    border-bottom:1px solid var(--border);
+    padding:28px 40px 24px;
+    position:relative;
+  }
+  header::after{
+    content:"";
+    position:absolute;
+    left:0;right:0;bottom:-1px;
+    height:3px;
+    background:linear-gradient(90deg,var(--under) 0 33%,var(--adequate) 33% 66%,var(--well) 66% 100%);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    margin:0 0 8px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:28px;
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .subtitle{
+    color:var(--text-dim);
+    font-size:14px;
+    margin:0;
+    max-width:640px;
+  }
+
+  nav{
+    display:flex;
+    gap:2px;
+    padding:0 40px;
+    border-bottom:1px solid var(--border);
+    overflow-x:auto;
+  }
+  nav button{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:500;
+    font-size:14px;
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    padding:16px 18px;
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+    white-space:nowrap;
+    transition:color .15s;
+  }
+  nav button:hover{color:var(--text);}
+  nav button.active{color:var(--text);border-bottom-color:var(--accent);}
+
+  main{padding:36px 40px 60px; max-width:1180px; margin:0 auto;}
+  .view{display:none;}
+  .view.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:14px;
+    margin-bottom:28px;
+  }
+  .kpi{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px 20px;
+  }
+  .kpi .label{font-size:12px;color:var(--text-dim);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em;}
+  .kpi .value{font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:600;}
+  .kpi.under .value{color:var(--under);}
+  .kpi.adequate .value{color:var(--adequate);}
+  .kpi.well .value{color:var(--well);}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:24px;
+    margin-bottom:24px;
+  }
+  .panel h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:16px;
+    font-weight:700;
+    margin:0 0 4px;
+  }
+  .panel .desc{color:var(--text-dim); font-size:13px; margin:0 0 18px;}
+
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:24px;}
+  @media (max-width:800px){.grid-2{grid-template-columns:1fr;}}
+
+  .seg{
+    display:inline-flex;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:3px;
+    margin-bottom:18px;
+    gap:2px;
+  }
+  .seg button{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    padding:8px 14px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .seg button.active{background:var(--accent); color:#fff;}
+
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th,td{padding:9px 10px; text-align:center; border-bottom:1px solid var(--border);}
+  th{color:var(--text-dim); font-weight:500; font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.04em;}
+  td:first-child, th:first-child{text-align:left;}
+  td.diag{background:rgba(76,141,255,0.12); font-weight:600; color:var(--accent);}
+  .tier-tag{display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px;}
+  .tag-under{background:var(--under);}
+  .tag-adequate{background:var(--adequate);}
+  .tag-well{background:var(--well);}
+
+  .note{
+    font-size:13px;
+    color:var(--text-dim);
+    background:var(--panel-2);
+    border-left:2px solid var(--accent);
+    padding:12px 16px;
+    border-radius:0 6px 6px 0;
+    margin-top:16px;
+  }
+
+  .legend{display:flex; gap:18px; flex-wrap:wrap; font-size:12px; color:var(--text-dim); margin-bottom:14px;}
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .swatch{width:10px;height:10px;border-radius:2px;}
+
+  .chart-wrap{position:relative; width:100%;}
+
+  footer{
+    text-align:center;
+    color:var(--text-faint);
+    font-size:12px;
+    padding:30px 20px 40px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Route accessibility · service analysis</p>
+  <h1>Bus service accessibility dashboard</h1>
+  <p class="subtitle">Composite scoring, clustering, and classification results across 10,965 stops in the network.</p>
+</header>
+
+<nav id="tabs">
+  <button data-view="overview" class="active">Overview</button>
+  <button data-view="clustering">Clustering</button>
+  <button data-view="classification">Classification</button>
+  <button data-view="importance">Feature importance</button>
+</nav>
+
+<main>
+
+  <!-- OVERVIEW -->
+  <section class="view active" id="view-overview">
+    <div class="kpi-row">
+      <div class="kpi"><div class="label">Total stops</div><div class="value">10,965</div></div>
+      <div class="kpi under"><div class="label">Under-served</div><div class="value">3,655</div></div>
+      <div class="kpi adequate"><div class="label">Adequate</div><div class="value">3,657</div></div>
+      <div class="kpi well"><div class="label">Well-served</div><div class="value">3,653</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Accessibility tier distribution</h2>
+        <p class="desc">Stops discretized into equal-sized terciles by composite score.</p>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="chartTierDist" role="img" aria-label="Bar chart showing near-equal counts of Under-Served, Adequate, and Well-Served stops">Under-Served 3655, Adequate 3657, Well-Served 3653.</canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Composite score weighting</h2>
+        <p class="desc">How the five input features combine into one accessibility score.</p>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="chartWeights" role="img" aria-label="Donut chart of composite score feature weights">Total scheduled visits 35%, distinct routes 25%, inverse mean gap 20%, service span 10%, weekend ratio 10%.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Key finding</h2>
+      <p class="desc" style="margin-bottom:0; font-size:14px; line-height:1.6;">
+        Both unsupervised clustering and supervised classification independently agree on the same structural pattern:
+        the <strong style="color:var(--text)">Under-Served / Adequate boundary</strong> is far less distinct than the boundary
+        separating either tier from Well-Served. See the Clustering and Classification tabs for the evidence.
+      </p>
+    </div>
+  </section>
+
+  <!-- CLUSTERING -->
+  <section class="view" id="view-clustering">
+    <div class="panel">
+      <h2>Unsupervised clustering (k = 3)</h2>
+      <p class="desc">Compare how each algorithm's raw-feature clusters line up with the composite accessibility tiers.</p>
+
+      <div class="seg" id="clusterSeg">
+        <button data-alg="kmeans" class="active">K-Means</button>
+        <button data-alg="bisecting">Bisecting K-Means</button>
+        <button data-alg="gmm">Gaussian Mixture</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="chart-wrap" style="height:260px;">
+            <canvas id="chartCluster" role="img" aria-label="Stacked bar chart of tier composition per cluster">Cluster composition by accessibility tier.</canvas>
+          </div>
+        </div>
+        <div>
+          <table id="clusterTable"></table>
+        </div>
+      </div>
+      <div class="note" id="clusterNote"></div>
+    </div>
+  </section>
+
+  <!-- CLASSIFICATION -->
+  <section class="view" id="view-classification">
+    <div class="kpi-row" id="accKpis"></div>
+
+    <div class="panel">
+      <h2>Confusion matrix</h2>
+      <p class="desc">Test set, n = 2,742. Rows = actual tier, columns = predicted tier.</p>
+      <div class="seg" id="modelSeg">
+        <button data-model="rf" class="active">Random Forest</button>
+        <button data-model="gbt">Gradient Boosted Trees</button>
+        <button data-model="lr">Logistic Regression</button>
+      </div>
+      <table id="confTable"></table>
+      <div class="note" id="confNote"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Where errors concentrate</h2>
+      <p class="desc">Combined off-diagonal errors at each tier boundary, per model.</p>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="chartBoundary" role="img" aria-label="Grouped bar chart of classification errors by tier boundary and model">Boundary error comparison.</canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURE IMPORTANCE -->
+  <section class="view" id="view-importance">
+    <div class="panel">
+      <h2>Random Forest feature importance</h2>
+      <p class="desc">Toggle to compare against the composite score's manually assigned weights.</p>
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-dim); margin-bottom:16px; cursor:pointer;">
+        <input type="checkbox" id="overlayToggle">
+        Overlay composite score weights
+      </label>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--accent);"></span>RF importance</span>
+        <span id="overlayLegend" style="display:none;"><span class="swatch" style="background:var(--adequate);"></span>Composite weight</span>
+      </div>
+      <div class="chart-wrap" style="height:400px;">
+        <canvas id="chartImportance" role="img" aria-label="Horizontal bar chart of Random Forest feature importances">Feature importance ranking.</canvas>
+      </div>
+      <div class="note">
+        The mean inter-arrival gap was weighted 20% in the composite score (second highest) but ranks 9th of 10 in
+        Random Forest importance (3.6%) — it is largely redundant with visit and route-count features once those
+        are available to the model.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>generated from project analysis · figures reflect the notebook results</footer>
+
+<script>
+const COLORS = { under:'#E2574C', adequate:'#E8A93A', well:'#34B27B', accent:'#4C8DFF' };
+
+Chart.defaults.color = '#8E99A8';
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 11;
+Chart.defaults.borderColor = '#2B3644';
+
+// ---------- tab switching ----------
+document.querySelectorAll('#tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+  });
+});
+
+// ---------- OVERVIEW charts ----------
+new Chart(document.getElementById('chartTierDist'), {
+  type:'bar',
+  data:{
+    labels:['Under-Served','Adequate','Well-Served'],
+    datasets:[{ data:[3655,3657,3653], backgroundColor:[COLORS.under,COLORS.adequate,COLORS.well], borderRadius:4, maxBarThickness:60 }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.y.toLocaleString()+' stops'}} },
+    scales:{ y:{ grid:{color:'#22303f'}, ticks:{callback:v=>v.toLocaleString()} }, x:{ grid:{display:false} } }
+  }
+});
+
+new Chart(document.getElementById('chartWeights'), {
+  type:'doughnut',
+  data:{
+    labels:['Total visits (35%)','Distinct routes (25%)','Inverse mean gap (20%)','Service span (10%)','Weekend ratio (10%)'],
+    datasets:[{ data:[35,25,20,10,10], backgroundColor:['#4C8DFF','#7AA9FF','#A7C6FF','#34B27B','#67C79A'], borderColor:'#1A222C', borderWidth:3 }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, cutout:'62%',
+    plugins:{ legend:{ position:'right', labels:{ boxWidth:10, font:{size:11}, color:'#8E99A8' } } }
+  }
+});
+
+// ---------- CLUSTERING ----------
+const clusterData = {
+  kmeans:{
+    sizes:[2869,42,8054],
+    crosstab:{ 'Under-Served':[0,42,3613], 'Adequate':[167,0,3490], 'Well-Served':[2702,0,951] },
+    note:"K-Means isolates a tiny 42-stop cluster that is entirely Under-Served (likely driven by extreme imputed gap values), and splits the rest into one strongly Well-Served cluster and one large mixed cluster that absorbs most Under-Served and Adequate stops."
+  },
+  bisecting:{
+    sizes:[6966,1123,2876],
+    crosstab:{ 'Under-Served':[2548,1107,0], 'Adequate':[3474,16,167], 'Well-Served':[944,0,2709] },
+    note:"Bisecting K-Means performs best of the three: Cluster 1 is 98.6% Under-Served and Cluster 2 is 94.2% Well-Served. The large Cluster 0 remains a mixed middle group, mostly Adequate plus a substantial share of Under-Served."
+  },
+  gmm:{
+    sizes:[8035,1966,964],
+    crosstab:{ 'Under-Served':[2691,91,873], 'Adequate':[3301,265,91], 'Well-Served':[2043,1610,0] },
+    note:"Gaussian Mixture shows a similar but weaker pattern: its smallest cluster is 90.6% Under-Served, a second cluster leans Well-Served (81.9%) with more contamination from Adequate, and the largest cluster remains a mixed group."
+  }
+};
+let clusterChart;
+function renderCluster(alg){
+  const d = clusterData[alg];
+  const tiers = ['Under-Served','Adequate','Well-Served'];
+  if(clusterChart) clusterChart.destroy();
+  clusterChart = new Chart(document.getElementById('chartCluster'), {
+    type:'bar',
+    data:{
+      labels:['Cluster 0','Cluster 1','Cluster 2'],
+      datasets: tiers.map((t,i)=>({
+        label:t,
+        data:[0,1,2].map(c=>d.crosstab[t][c]),
+        backgroundColor:[COLORS.under,COLORS.adequate,COLORS.well][i],
+        borderRadius:3
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:true, position:'top', labels:{ boxWidth:10, font:{size:11} } } },
+      scales:{ x:{ stacked:true, grid:{display:false} }, y:{ stacked:true, grid:{color:'#22303f'} } }
+    }
+  });
+
+  const tbl = document.getElementById('clusterTable');
+  let html = '<tr><th>Tier</th><th>Cluster 0</th><th>Cluster 1</th><th>Cluster 2</th></tr>';
+  tiers.forEach((t,i)=>{
+    const tag = ['tag-under','tag-adequate','tag-well'][i];
+    html += `<tr><td><span class="tier-tag ${tag}"></span>${t}</td>` + d.crosstab[t].map(v=>`<td>${v.toLocaleString()}</td>`).join('') + '</tr>';
+  });
+  html += `<tr><td class="mono" style="color:var(--text-dim);">Cluster size</td>` + d.sizes.map(s=>`<td class="mono" style="color:var(--text-dim);">${s.toLocaleString()}</td>`).join('') + '</tr>';
+  tbl.innerHTML = html;
+
+  document.getElementById('clusterNote').textContent = d.note;
+}
+document.querySelectorAll('#clusterSeg button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#clusterSeg button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderCluster(btn.dataset.alg);
+  });
+});
+renderCluster('kmeans');
+
+// ---------- CLASSIFICATION ----------
+const modelData = {
+  rf:{ name:'Random Forest', acc:99.34, matrix:[[907,7,0],[6,906,3],[0,2,911]],
+    note:"Best overall accuracy. 13 combined errors at the Under-Served/Adequate boundary versus 5 at the Adequate/Well-Served boundary." },
+  gbt:{ name:'Gradient Boosted Trees', acc:99.20, matrix:[[905,9,0],[7,903,5],[0,1,912]],
+    note:"Close behind Random Forest. 16 combined errors at the Under-Served/Adequate boundary versus 6 at the Adequate/Well-Served boundary." },
+  lr:{ name:'Logistic Regression', acc:98.91, matrix:[[911,3,0],[17,895,3],[0,7,906]],
+    note:"Weakest of the three, specifically at the Under-Served/Adequate boundary — 20 combined errors there, more than double the Adequate/Well-Served boundary (10)." }
+};
+const kpiWrap = document.getElementById('accKpis');
+kpiWrap.innerHTML = Object.values(modelData).map(m=>`
+  <div class="kpi"><div class="label">${m.name}</div><div class="value" style="color:var(--accent); font-size:22px;">${m.acc}%</div></div>
+`).join('');
+
+function renderConf(key){
+  const d = modelData[key];
+  const tiers = ['Under-Served','Adequate','Well-Served'];
+  const tbl = document.getElementById('confTable');
+  let html = '<tr><th>Actual \\ Predicted</th>' + tiers.map(t=>`<th>${t}</th>`).join('') + '</tr>';
+  d.matrix.forEach((row,i)=>{
+    html += `<tr><td>${tiers[i]}</td>` + row.map((v,j)=> i===j ? `<td class="diag">${v}</td>` : `<td>${v}</td>`).join('') + '</tr>';
+  });
+  tbl.innerHTML = html;
+  document.getElementById('confNote').textContent = d.note;
+}
+document.querySelectorAll('#modelSeg button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#modelSeg button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderConf(btn.dataset.model);
+  });
+});
+renderConf('rf');
+
+new Chart(document.getElementById('chartBoundary'), {
+  type:'bar',
+  data:{
+    labels:['Random Forest','Gradient Boosted Trees','Logistic Regression'],
+    datasets:[
+      { label:'Under-Served ↔ Adequate', data:[13,16,20], backgroundColor:COLORS.under, borderRadius:4 },
+      { label:'Adequate ↔ Well-Served', data:[5,6,10], backgroundColor:COLORS.well, borderRadius:4 }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'top', labels:{ boxWidth:10, font:{size:11} } } },
+    scales:{ y:{ grid:{color:'#22303f'}, title:{display:true,text:'errors',color:'#8E99A8',font:{size:11}} }, x:{ grid:{display:false} } }
+  }
+});
+
+// ---------- FEATURE IMPORTANCE ----------
+const importanceData = [
+  { f:'Weekend visits', rf:0.212, w:0 },
+  { f:'Distinct routes', rf:0.177, w:0.25 },
+  { f:'Service span (hours)', rf:0.153, w:0.10 },
+  { f:'Total scheduled visits', rf:0.137, w:0.35 },
+  { f:'Distinct trips', rf:0.111, w:0 },
+  { f:'Peak visits', rf:0.072, w:0 },
+  { f:'Weekday visits', rf:0.041, w:0 },
+  { f:'Mean gap (seconds)', rf:0.036, w:0.20 },
+  { f:'Weekend-to-weekday ratio', rf:0.033, w:0.10 },
+  { f:'Std. dev. of gap', rf:0.028, w:0 }
+];
+let importanceChart;
+function renderImportance(overlay){
+  if(importanceChart) importanceChart.destroy();
+  const datasets = [{ label:'RF importance', data:importanceData.map(d=>d.rf), backgroundColor:COLORS.accent, borderRadius:3 }];
+  if(overlay) datasets.push({ label:'Composite weight', data:importanceData.map(d=>d.w), backgroundColor:COLORS.adequate, borderRadius:3 });
+  importanceChart = new Chart(document.getElementById('chartImportance'), {
+    type:'bar',
+    data:{ labels:importanceData.map(d=>d.f), datasets },
+    options:{
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:overlay, position:'top', labels:{boxWidth:10,font:{size:11}} } },
+      scales:{ x:{ grid:{color:'#22303f'}, min:0, max:0.4 }, y:{ grid:{display:false} } }
+    }
+  });
+}
+renderImportance(false);
+document.getElementById('overlayToggle').addEventListener('change', (e)=>{
+  document.getElementById('overlayLegend').style.display = e.target.checked ? 'flex' : 'none';
+  renderImportance(e.target.checked);
+});
+</script>
+
+</body>
+</html>

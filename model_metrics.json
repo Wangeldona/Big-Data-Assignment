@@ -1,0 +1,77 @@
+{
+  "Random Forest": {
+    "accuracy": 0.9952589350838804,
+    "confusion_matrix": [
+      [
+        913,
+        1,
+        0
+      ],
+      [
+        6,
+        905,
+        4
+      ],
+      [
+        0,
+        2,
+        911
+      ]
+    ],
+    "labels": [
+      "Under-Served",
+      "Adequate",
+      "Well-Served"
+    ]
+  },
+  "Gradient Boosted Trees": {
+    "accuracy": 0.9930707512764405,
+    "confusion_matrix": [
+      [
+        909,
+        5,
+        0
+      ],
+      [
+        9,
+        902,
+        4
+      ],
+      [
+        0,
+        1,
+        912
+      ]
+    ],
+    "labels": [
+      "Under-Served",
+      "Adequate",
+      "Well-Served"
+    ]
+  },
+  "Logistic Regression": {
+    "accuracy": 0.9883296863603209,
+    "confusion_matrix": [
+      [
+        909,
+        5,
+        0
+      ],
+      [
+        17,
+        895,
+        3
+      ],
+      [
+        0,
+        7,
+        906
+      ]
+    ],
+    "labels": [
+      "Under-Served",
+      "Adequate",
+      "Well-Served"
+    ]
+  }
+}

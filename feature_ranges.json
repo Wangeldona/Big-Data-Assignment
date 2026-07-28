@@ -1,0 +1,52 @@
+{
+  "total_scheduled_visits": {
+    "min": 1.0,
+    "max": 4651.0,
+    "mean": 329.40018239854084
+  },
+  "distinct_routes": {
+    "min": 1.0,
+    "max": 13.0,
+    "mean": 1.7270405836753306
+  },
+  "distinct_trips": {
+    "min": 1.0,
+    "max": 4651.0,
+    "mean": 306.5814865481076
+  },
+  "weekday_visits": {
+    "min": 0.0,
+    "max": 2302.0,
+    "mean": 157.97099863201095
+  },
+  "weekend_visits": {
+    "min": 0.0,
+    "max": 2349.0,
+    "mean": 171.42918376652986
+  },
+  "peak_visits": {
+    "min": 0.0,
+    "max": 1403.0,
+    "mean": 99.45134518923848
+  },
+  "avg_gap_seconds": {
+    "min": 0.0,
+    "max": 27180.0,
+    "mean": 384.3875657688056
+  },
+  "stddev_gap_seconds": {
+    "min": 0.0,
+    "max": 20438.19952931275,
+    "mean": 578.8473042705175
+  },
+  "service_span_hours": {
+    "min": 0.0,
+    "max": 23.966666666666665,
+    "mean": 17.8652652378781
+  },
+  "weekend_to_weekday_ratio": {
+    "min": 0.0,
+    "max": 11.0,
+    "mean": 1.189191239689045
+  }
+}
